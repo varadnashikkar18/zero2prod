@@ -1,0 +1,35 @@
+[package]
+name = "zero2prod"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tracing-log = "0.2"
+actix-web = "4"
+tracing-actix-web = "0.7"
+tracing-bunyan-formatter = "0.3"
+serde = { version = "1", features = ["derive"] }
+tracing = { version = "0.1", features = ["log"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+chrono = { version = "0.4.22", default-features = false, features = ["clock"] }
+tracing-subscriber = { version = "0.3", features = ["registry", "env-filter"] }
+secrecy = { version = "0.8", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+reqwest = "0.13.5"
+
+[dependencies.sqlx]
+version = "0.8"
+default-features = false
+features = [
+    "runtime-tokio-rustls",
+    "macros",
+    "postgres",
+    "uuid",
+    "chrono",
+    "migrate"
+]
+
+[dependencies.config]
+version = "0.14"
