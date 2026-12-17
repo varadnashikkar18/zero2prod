@@ -1,6 +1,6 @@
+
 use sqlx::{Executor, PgPool};
 use std::sync::LazyLock;
-use secrecy::ExposeSecret;
 use uuid::Uuid;
 use zero2prod::configuration::{DatabaseSettings, get_configuration};
 use zero2prod::telemetry::{get_subscriber, init_subscriber};
@@ -16,9 +16,10 @@ pub async fn configure_database(config: &DatabaseSettings) -> PgPool {
         ..config.clone()
     };
 
-    let maintenance_pool = PgPool::connect(&maintenance_settings.connection_string().expose_secret())
-        .await
-        .expect("Failed to connect to Postgres");
+    let maintenance_pool =
+        PgPool::connect_with(maintenance_settings.connect_options())
+            .await
+            .expect("Failed to connect to Postgres");
 
     // Create a new test database
     maintenance_pool
@@ -27,7 +28,7 @@ pub async fn configure_database(config: &DatabaseSettings) -> PgPool {
         .expect("Failed to create database");
 
     // Connect to the newly created test database
-    let test_pool = PgPool::connect(&config.connection_string().expose_secret())
+    let test_pool = PgPool::connect_with(config.connect_options())
         .await
         .expect("Failed to connect to test database");
 
@@ -47,8 +48,6 @@ static TRACING: LazyLock<()> = LazyLock::new(|| {
 
 async fn spawn_app() -> TestApp {
     LazyLock::force(&TRACING);
-    //means because of this other test use the same subscriber which is global one instead of
-    // creating new every time
 
     let mut settings = get_configuration().expect("Failed to read configuration");
 
@@ -87,9 +86,7 @@ async fn health_check() {
 async fn postgres_connection_works() {
     let settings = get_configuration().expect("Failed to read configuration");
 
-    let connection_string = settings.database.connection_string();
-
-    PgPool::connect(&connection_string.expose_secret())
+    PgPool::connect_with(settings.database.connect_options())
         .await
         .expect("Failed to connect to Postgres");
 }
@@ -101,7 +98,6 @@ async fn subscribe_returns_a_200_for_valid_form_data() {
 
     let body = "name=le%20guin&email=ursula_le_guin%40gmail.com";
 
-    
     let response = client
         .post(format!("{}/subscriptions", app.address))
         .header("Content-Type", "application/x-www-form-urlencoded")
